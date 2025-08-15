@@ -1,0 +1,166 @@
+---
+title: "Jornada Project pt2"
+output: html_notebok
+---
+
+```{r}
+library(htmltools)
+library(RColorBrewer)
+library(readxl)
+library(tidyverse)
+library(tidyselect)
+library(colorspace)
+library(data.table)
+```
+# Midday = "green" , Gcc 50= "blue" , Gcc 90= "red" , Mean= "purple"
+
+
+```{r} 
+# Noon and 50th
+Jornada1DaySum %>%
+  ggplot(., aes(x = date)) +
+  geom_point(aes(y= midday_gcc), color="green")+
+  geom_point(aes(y= gcc_50), color="blue") +
+  geom_abline(intercept = 0, slope = 1) +
+  labs(title = "Midday/50th gcc",
+      x = "date",
+      y= "midday/ 50th Quartile")+
+    theme_light()
+```
+
+```{r}
+# Noon and Mean
+Jornada1DaySum %>%
+  ggplot(., aes(x = date)) +
+  geom_point(aes(y= midday_gcc), color="green")+
+  geom_point(aes(y= gcc_mean), color="purple") +
+  geom_abline(intercept = 0, slope = 1) +
+  labs(title = "Midday/50th gcc",
+      x = "date",
+      y= "midday/ mean")+
+    theme_light()
+```
+
+```{r}
+# Noon and 90th
+Jornada1DaySum %>%
+  ggplot(., aes(x = date)) +
+  geom_point(aes(y= midday_gcc), color="green")+
+  geom_point(aes(y= gcc_90), color="red") +
+  geom_abline(intercept = 0, slope = 1) +
+  labs(title = "Midday/50th gcc",
+      x = "date",
+      y= "midday/ 90th Quartile")+
+    theme_light()
+```
+
+```{r}
+# 50th and mean
+Jornada1DaySum %>%
+  ggplot(., aes(x = date)) +
+  geom_point(aes(y= gcc_mean), color="purple")+
+  geom_point(aes(y= gcc_50), color="blue") +
+  geom_abline(intercept = 0, slope = 1) +
+  labs(title = "Mean/50th gcc",
+      x = "date",
+      y= "Mean/ 50th Quartile")+
+    theme_light()
+```
+
+```{r}
+# 50th and 90th
+Jornada1DaySum %>%
+  ggplot(., aes(x = date)) +
+  geom_point(aes(y= midday_gcc), color="red")+
+  geom_point(aes(y= gcc_50), color="blue") +
+  geom_abline(intercept = 0, slope = 1) +
+  labs(title = "50th/90th gcc",
+      x = "date",
+      y= "50th/ 90th Quartile")+
+    theme_light()
+```
+
+```{r}
+# Mean and 90th
+Jornada1DaySum %>%
+  ggplot(., aes(x = date)) +
+  geom_point(aes(y= gcc_mean), color="purple")+
+  geom_point(aes(y= gcc_90), color="red") +
+  geom_abline(intercept = 0, slope = 1) +
+  labs(title = "Mean/90th gcc",
+      x = "date",
+      y= "mean/ 90th Quartile")+
+    theme_light()
+```
+
+```{r} 
+# Noon and 50th Direct Comparison
+Jornada1DaySum %>%
+  ggplot(., aes(x = midday_gcc, y = gcc_50)) +
+  geom_point() +
+  geom_abline(intercept = 0, slope = 1) +
+  labs(title = "Midday 50th quartile",
+      x = "Midday",
+      y= "50th Quartile")+
+    theme_light()
+```
+
+```{r}
+# Mean and 50th Direct Comparison
+Jornada1DaySum %>%
+  ggplot(., aes(x = gcc_mean, y = gcc_50)) +
+  geom_point() +
+  geom_abline(intercept = 0, slope = 1) +
+  labs(title = "Mean 50th quartile",
+      x = "Mean",
+      y= "50th Quartile")+
+    theme_light()
+```
+
+```{r}
+# Mean and 90th Direct Comparison
+Jornada1DaySum %>%
+  ggplot(., aes(x = gcc_mean, y = gcc_90)) +
+  geom_point() +
+  geom_abline(intercept = 0, slope = 1) +
+  labs(title = "Mean 90th quartile",
+      x = "Mean",
+      y= "90th Quartile")+
+    theme_light()
+```
+
+```{r}
+# Mean and Noon Direct Comparison
+Jornada1DaySum %>%
+  ggplot(., aes(x = gcc_mean, y = midday_gcc)) +
+  geom_point() +
+  geom_abline(intercept = 0, slope = 1) +
+  labs(title = "midday mean",
+      x = "Mean",
+      y= "Midday")+
+    theme_light()
+```
+
+```{r}
+# Noon and 90th Direct Comparison
+Jornada1DaySum %>%
+  ggplot(., aes(x = midday_gcc, y = gcc_90)) +
+  geom_point() +
+  geom_abline(intercept = 0, slope = 1) +
+  labs(title = "Midday 90th quartile",
+      x = "Midday",
+      y= "90th Quartile")+
+    theme_light()
+```
+
+```{r}
+# 90th and 50th Direct Comparison
+Jornada1DaySum %>%
+  ggplot(., aes(x = gcc_90, y = gcc_50)) +
+  geom_point() +
+  geom_abline(intercept = 0, slope = 1) +
+  labs(title = "90th 50th quartile",
+      x = "90th Quartile",
+      y= "50th Quartile")+
+    theme_light()
+```

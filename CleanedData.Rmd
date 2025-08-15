@@ -1,0 +1,148 @@
+---
+title: "CleanedData"
+output: html_notebook
+---
+
+```{r}a
+library(htmltools)
+library(RColorBrewer)
+library(readxl)
+library(tidyverse)
+library(tidyselect)
+library(colorspace)
+library(data.table)
+library(cowplot)
+library(data.table)
+library(lubridate)
+library(dplyr)
+library(ggplot2)
+library(lubridate)
+```
+
+```{r}
+#GCC Dataset direct download from https://phenocam.nau.edu/webcam/sites/jerbajada/
+Jornada1DaySum <- read_csv("provisional_data/data_record_4/Jerbajada_SH_1000_1day.csv", skip = 24)
+
+#Datasets are equivalent to Biomet_USJo1_Wide_YYYY_.csv
+#Found in CZO_data/data/Bahada/Tower/Ameriflux_USJo1/Biomet2_20201227?csf=1&web=1&e=nmdGzz
+
+Climate_Data_2014 <- read_csv("provisional_data/modis_time_series/Climate_Data_2014.csv")
+Climate_Data_2015 <- read_csv("provisional_data/modis_time_series/Climate_Data_2015.csv")
+Climate_Data_2016 <- read_csv("provisional_data/modis_time_series/Climate_Data_2016.csv")
+Climate_Data_2017 <- read_csv("provisional_data/modis_time_series/Climate_Data_2017.csv")
+Climate_Data_2018 <- read_csv("provisional_data/modis_time_series/Climate_Data_2018.csv")
+Climate_Data_2019 <- read_csv("provisional_data/modis_time_series/Climate_Data_2019.csv")
+Climate_Data_2020 <- read_csv("provisional_data/modis_time_series/Climate_Data_2020.csv")
+Climate_Data_2021 <- read_csv("provisional_data/modis_time_series/Climate_Data_2021.csv")
+Climate_Data_2022 <- read_csv("provisional_data/modis_time_series/Climate_Data_2022.csv")
+Climate_Data_2023 <- read_csv("provisional_data/modis_time_series/Climate_Data_2023.csv")
+
+#combine all individual years into 1
+clim.dat <- bind_rows(Climate_Data_2014,
+                  Climate_Data_2015,
+                  Climate_Data_2016,
+                  Climate_Data_2017,
+                  Climate_Data_2018,
+                  Climate_Data_2019,
+                  Climate_Data_2020,
+                  Climate_Data_2021,
+                  Climate_Data_2022,
+                  Climate_Data_2023)
+
+#Extract date
+clim.dat <- clim.dat %>%
+  mutate(date = date(date_time)) 
+
+#Calculate Avg 30 minute rain for all 3 rain buckets
+avg.rainlong <- clim.dat%>%
+  select(date_time, P_RAIN_1_1_1, P_RAIN_2_1_1, P_RAIN_3_1_1)%>%
+  pivot_longer(!date_time, names_to = "bucket", values_to = "rain")%>%
+  group_by(date_time)%>%
+  summarise(avg.rainlong = mean(rain, na.rm = TRUE))
+
+#Join avg.rainlong with clim.dat
+clim.dat <- full_join(avg.rainlong, clim.dat, by = "date_time")
+                                     
+
+#Summarized daily temp and rainfall
+clim.dat.daily <- clim.dat %>%
+  group_by(date) %>%
+summarise(Tair_min = min(TA_1_1_1),
+          Tair_max = max(TA_1_1_1),
+          Tair_mean = mean(TA_1_1_1),
+          Avg_rain = sum(avg.rainlong, na.rm= TRUE))
+
+#Joining the two data sets
+Complete_Climate_Data <- full_join(clim.dat.daily, Jornada1DaySum%>%
+                                     select(c(date, gcc_mean, midday_gcc, gcc_90, gcc_75, gcc_50)), by = "date")
+
+
+
+Complete_Climate_Data <- Complete_Climate_Data%>%
+  mutate(year = year(date), 
+         doy = yday(date))%>%
+  group_by(year)%>%
+  mutate(rain_cum = CumsumNa(Avg_rain))
+
+```
+
+
+#RAIN AND GCC TIME SERIES
+```{r}
+ggplot(Complete_Climate_Data, aes(x= date))+
+  geom_col(aes(y= (Avg_rain-0)/(37.592-0)), color= "blue")+
+  geom_line(aes(y= (gcc_mean-.3125)/(0.3531-.3125)), color="green")+ scale_y_continuous(name = "Avg Rain",
+    sec.axis = sec_axis(~./1, name = "Avg GCC"))+
+  theme_minimal()
+```
+
+```{r}
+ggplot(Complete_Climate_Data, aes(x= date))+
+  geom_col(aes(y= (Avg_rain-0)/(37.592-0)), color= "blue")+
+  geom_line(aes(y= (gcc_mean-.3125)/(0.3531-.3125)), color="green")+ scale_y_continuous(name = "Avg Rain",
+    sec.axis = sec_axis(~./1, name = "Avg GCC"))+
+  theme_minimal()+
+  facet_wrap(~year, scales = "free_x"   ,ncol = 3)
+```
+
+
+
+```{r}
+ggplot(Complete_Climate_Data, aes(x= date))+
+  geom_line(aes(y= (rain_cum-0)/500), color= "blue")+
+  geom_line(aes(y= (gcc_mean-.3125)/(0.3531-.3125)), color="green")+ scale_y_continuous(name = "Cumulative Rain",
+    sec.axis = sec_axis(~./1, name = "Avg GCC"))+
+  theme_minimal()+
+  facet_wrap(~year, scales = "free_x"   ,ncol = 3)
+```
+
+
+
+#CUMULATIVE RAIN
+```{r}
+ggplot(Complete_Climate_Data, aes(x = date)) +
+  geom_line(aes(y = rain_cum), color = "blue")+
+  theme_minimal()+
+  facet_grid(.~year, scales= "free_x")
+
+ggplot(Complete_Climate_Data, aes(x = doy)) +
+  geom_line(aes(y = rain_cum, color = factor(year)))+
+  theme_minimal()
+```
+
+```{r}
+ggplot(Complete_Climate_Data, aes(x = date)) +
+  geom_line(aes(y = rain_cum), color = "blue")+
+  theme_minimal()+
+  facet_wrap(~year, scales = "free_x"   ,ncol = 3)
+```
+
+
+#DOY GCC
+
+
+```{r}
+ggplot(Complete_Climate_Data, aes(x= doy))+
+  geom_line(aes(y= (gcc_mean), color= factor(year)))+
+  theme_minimal()
+```

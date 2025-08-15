@@ -1,0 +1,185 @@
+---
+title: "Jornada_Stats"
+output: html_notebook
+---
+```{r}
+library(htmltools)
+library(RColorBrewer)
+library(readxl)
+library(tidyverse)
+library(tidyselect)
+library(colorspace)
+library(data.table)
+```
+
+```{r}
+Jornada_ROI_Stats <- read_csv("provisional_data/data_record_3/Jornada_ROI_Stats.csv", 
+    col_types = cols(date = col_date(format = "%m/%d/%Y"), 
+        local_std_time = col_time(format = "%H:%M:%S")))
+View(Jornada_ROI_Stats)
+```
+
+```{r}
+summary(Jornada_ROI_Stats)
+```
+
+```{r}
+Jornada_ROI_Stats %>%
+  ggplot(., aes(x = date, y = g_90_qtl)) +
+  geom_point() +
+  labs(title = "Timeplot 90th Quartile GCC",
+       x = "Date",
+       y = "g_90_qtl")+
+    theme_light()
+
+```
+
+```{r}
+Jornada_ROI_Stats %>%
+  ggplot(., aes(x = date, y = gcc)) +
+  geom_point() +
+  labs(title = "Timeplot GCC",
+       x = "Date",
+       y = "gcc")+
+    theme_light()
+
+```
+
+```{r}
+Jornada1DaySum <- read_csv("provisional_data/data_record_4/Jerbajada_SH_1000_1day.csv", skip = 24)
+```
+
+```{r}
+Jornada1DaySum %>%
+  ggplot(., aes(x = date, y = gcc_mean)) +
+  geom_point() +
+  labs(title = "Mean GCC",
+      x = "Date",
+      y= "Mean GCC")+
+    theme_light()
+```
+
+```{r}
+Jornada1DaySum %>%
+  ggplot(., aes(x = date, y = smooth_gcc_mean)) +
+  geom_point() +
+  labs(title = "Smooth GCC Mean",
+      x = "Date",
+      y= "Smooth GCC Means")+
+    theme_light()
+```
+
+```{r}
+Jornada1DaySum %>%
+  ggplot(., aes(x = date, y = gcc_90)) +
+  geom_point() +
+  labs(title = "Means of 90th Quartile GCC",
+      x = "Date",
+      y= "90th Quartile GCC Means")+
+    theme_light()
+```
+
+```{r}
+Jornada1DaySum %>%
+  ggplot(., aes(x = date, y = smooth_gcc_90)) +
+  geom_point() +
+  labs(title = "Smooth GCC 90th Quartile Means",
+      x = "Date",
+      y= "90th Quartile Smooth GCC Means")+
+    theme_light()
+```
+
+```{r}
+Jornada1DaySum %>%
+  ggplot(., aes(x = gcc_mean, y = gcc_90)) +
+  geom_point() +
+  geom_abline(intercept = 0, slope = 1) +
+  labs(title = "Mean 90th quartile",
+      x = "Mean",
+      y= "90th Quartile")+
+    theme_light()
+```
+
+```{r}
+Jornada1DaySum %>%
+  ggplot(., aes(x = gcc_mean, y = gcc_50)) +
+  geom_point() +
+  geom_abline(intercept = 0, slope = 1) +
+  labs(title = "Mean 50th quartile",
+      x = "Mean",
+      y= "50th Quartile")+
+    theme_light()
+```
+
+```{r}
+Jornada1DaySum %>%
+  ggplot(., aes(x = date)) +
+  geom_point(aes(y= gcc_mean))+
+  geom_point(aes(y= gcc_90), color= "red")+
+  geom_point(aes(y=gcc_50), color="blue")+
+  geom_abline(intercept = 0, slope = 1) +
+  plot_grid( p1, p2, p3)
+p1 <- ggplot(Complete_Climate_Data, aes (x=date)) + geom_col(aes(y= Avg_rain))
+plot_grid( p1, p2, p3)
+P1 <- ggplot(Complete_Climate_Data, aes (x=date)) + geom_col(aes(y= Avg_rain))
+plot_grid( P1, P2, P3)
+plot_grid( P1, P2, P3, nrow = 3)
+P1 <- ggplot(Complete_Climate_Data, aes (x=date)) + geom_col(aes(y= Avg_rain))+ theme_light
+P1 <- ggplot(Complete_Climate_Data, aes (x=date)) + geom_col(aes(y= Avg_rain))+ theme_light()
+P1 <- ggplot(Complete_Climate_Data, aes(x = date)) +
+geom_point(aes(y= midday_gcc), color="orange") +
+geom_point(aes(y= gcc_mean), color="green")+
+geom_point(aes(y= gcc_90), color= "yellow")+
+labs(
+x = "Date",
+y= "GCC")+
+theme_light()
+P2 <- ggplot(Complete_Climate_Data, aes(x = date, y = Tair_mean)) +
+geom_ribbon(aes(ymin = Tair_min, ymax = Tair_max), fill = "pink", alpha = 1) +
+geom_line(color = "red") +
+labs(title = "Ribbon Interval Plot TAir",
+x = "Date",
+y = "TAir") +
+theme_minimal()
+P3 <- ggplot(Complete_Climate_Data, aes (x=date)) + geom_col(aes(y= Avg_rain))+ theme_light()
+plot_grid( p1, p2, p3)
+p1 <- ggplot(Complete_Climate_Data, aes (x=date)) + geom_col(aes(y= Avg_rain))
+plot_grid( p1, p2, p3)
+P1 <- ggplot(Complete_Climate_Data, aes (x=date)) + geom_col(aes(y= Avg_rain))
+plot_grid( P1, P2, P3)
+plot_grid( P1, P2, P3, nrow = 3)
+P1 <- ggplot(Complete_Climate_Data, aes (x=date)) + geom_col(aes(y= Avg_rain))+ theme_light
+P1 <- ggplot(Complete_Climate_Data, aes (x=date)) + geom_col(aes(y= Avg_rain))+ theme_light()
+P1 <- ggplot(Complete_Climate_Data, aes(x = date)) +
+geom_point(aes(y= midday_gcc), color="orange") +
+geom_point(aes(y= gcc_mean), color="green")+
+geom_point(aes(y= gcc_90), color= "yellow")+
+labs(
+x = "Date",
+y= "GCC")+
+theme_light()
+P2 <- ggplot(Complete_Climate_Data, aes(x = date, y = Tair_mean)) +
+geom_ribbon(aes(ymin = Tair_min, ymax = Tair_max), fill = "pink", alpha = 1) +
+geom_line(color = "red") +
+labs(title = "Ribbon Interval Plot TAir",
+x = "Date",
+y = "TAir") +
+theme_minimal()
+P3 <- ggplot(Complete_Climate_Data, aes (x=date)) + geom_col(aes(y= Avg_rain))+ theme_light()
+labs(title = "Mean/90th quartile",
+      x = "Date",
+      y= "Mean/90th")+
+    theme_light()
+```
+
+```{r}
+Jornada1DaySum %>%
+  ggplot(., aes(x = date)) +
+  geom_point(aes(y= midday_gcc), color="green")+
+  geom_point(aes(y= gcc_50), color="blue") +
+  geom_abline(intercept = 0, slope = 1) +
+  labs(title = "Midday/50th gcc",
+      x = "date",
+      y= "midday/ 50th Quartile")+
+    theme_light()
+```

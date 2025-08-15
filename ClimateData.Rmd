@@ -1,0 +1,529 @@
+---
+title: "Climate Data Sheet"
+output: html_notebook
+---
+```{r}
+install.packages("remotes")
+remotes::install_github("NCAR/rwrfhydro")         
+install.packages("devtools")
+install.packages("phenocamr")
+install.packages("maps")
+install_github("khufkens/phenor")
+```
+
+```{r}
+library(rwrfhydro)
+library(htmltools)
+library(RColorBrewer)
+library(readxl)
+library(tidyverse)
+library(tidyselect)
+library(colorspace)
+library(data.table)
+library(cowplot)
+library(data.table)
+library(lubridate)
+library(dplyr)
+library(ggplot2)
+library(lubridate)
+library(mapview)
+library(phenocamapi)
+library(phenocamr)
+library(jpeg)
+library(patchwork)
+```
+
+```{r}
+#importing the file
+Jornada1DaySum <- read_csv("provisional_data/data_record_4/Jerbajada_SH_1000_1day.csv", skip = 24)
+Climate_Data_2014 <- read_csv("provisional_data/modis_time_series/Climate_Data_2014.csv")
+Climate_Data_2014 <- Climate_Data_2014 %>%
+  mutate(date_time = mdy_hm(date_time))
+
+Climate_Data_2015 <- read_csv("provisional_data/modis_time_series/Climate_Data_2015.csv")
+Climate_Data_2016 <- read_csv("provisional_data/modis_time_series/Climate_Data_2016.csv")
+Climate_Data_2017 <- read_csv("provisional_data/modis_time_series/Climate_Data_2017.csv")
+Climate_Data_2018 <- read_csv("provisional_data/modis_time_series/Climate_Data_2018.csv")
+Climate_Data_2019 <- read_csv("provisional_data/modis_time_series/Climate_Data_2019.csv")
+Climate_Data_2020 <- read_csv("provisional_data/modis_time_series/Climate_Data_2020.csv")
+Climate_Data_2021 <- read_csv("provisional_data/modis_time_series/Climate_Data_2021.csv")
+Climate_Data_2022 <- read_csv("provisional_data/modis_time_series/Climate_Data_2022.csv")
+Climate_Data_2023 <- read_csv("provisional_data/modis_time_series/Climate_Data_2023.csv")
+
+#combine all individual years into 1
+clim.dat <- bind_rows(Climate_Data_2014,
+                  Climate_Data_2015,
+                  Climate_Data_2016,
+                  Climate_Data_2017,
+                  Climate_Data_2018,
+                  Climate_Data_2019,
+                  Climate_Data_2020,
+                  Climate_Data_2021,
+                  Climate_Data_2022,
+                  Climate_Data_2023)
+```
+
+```{r}
+#Extract date
+clim.dat <- clim.dat %>%
+  mutate(date = date(date_time)) 
+```
+
+```{r}
+#changing the columns into two
+Climate_Data_2014 <- Climate_Data_2014 %>%
+  separate(date_time, into = c("date", "time"), sep = " ")
+write.csv(Climate_Data_2014, "Climate_Data_2014.csv", row.names = FALSE)
+```
+
+```{r}
+clim.dat.daily <- clim.dat %>%
+  group_by(date) %>%
+summarise(Tair_min = min(TA_1_1_1),
+          Tair_max = max(TA_1_1_1),
+          Tair_mean = mean(TA_1_1_1),
+          Rain_sum1 = sum(P_RAIN_1_1_1),
+          Rain_sum2 = sum(P_RAIN_2_1_1),
+          Rain_sum3 = sum(P_RAIN_3_1_1))
+```
+
+```{r}
+#avg rain column
+avg.rain <- clim.dat.daily %>%
+  mutate(Avg_rain = rowMeans(select(.,Rain_sum1, Rain_sum2, Rain_sum3), na.rm= TRUE))
+```
+
+
+```{r}
+#Joining the two data sets
+Complete_Climate_Data <- full_join(avg.rain, Jornada1DaySum%>%
+                                     select(-c(year, doy)), by = "date")%>%
+  mutate(avg_rain1 = (case_when(Avg_rain == "NaN" ~ NA, .default = Avg_rain)))
+
+Complete_Climate_Data <- Complete_Climate_Data%>%
+  mutate(year = year(date), doy = yday(date))%>%
+  group_by(year)%>%
+  mutate(rain_cum = CumsumNa(Avg_rain))
+```
+
+#Graphs
+```{r}
+#Mean
+ggplot(clim.dat.daily, aes(x= date, y= Tair_mean))+
+          geom_line()
+```
+
+```{r}
+#Max
+ggplot(Complete_Climate_Data, aes(x=date, y= Tair_max))+
+  geom_line()
+```
+
+```{r}
+#Min
+ggplot(Complete_Climate_Data, aes(x=date, y= Tair_min))+
+  geom_point()
+```
+
+```{r}
+#Avg rain per day
+ggplot(Complete_Climate_Data, aes(x = date, y= Avg_rain))+
+  geom_point()
+```
+
+```{r}
+#Rain Sum 1
+ggplot(Complete_Climate_Data, aes(x= date, y= Rain_sum1))+
+         geom_line()
+```
+
+```{r}
+#Rain Sum 2
+ggplot(Complete_Climate_Data, aes(x= date, y= Rain_sum2))+
+         geom_line()
+```
+
+```{r}
+#Rain Sum 3
+ggplot(Complete_Climate_Data, aes(x= date, y= Rain_sum3))+
+         geom_line()
+```
+
+```{r}
+ggplot(Complete_Climate_Data, aes(x= date, y= Avg_rain))+
+  geom_line()
+```
+
+```{r}
+ggplot(Complete_Climate_Data, aes(x= Avg_rain, y= smooth_gcc_mean))+
+  geom_point()
+```
+#Funny looking graphs due to NAs
+#End of graphs
+
+```{r}
+ggplot(Complete_Climate_Data, aes(x= Tair_min, y= Avg_rain))+
+  geom_point()
+```
+
+```{r}
+ggplot(Complete_Climate_Data, aes(x= Tair_max, y= Avg_rain))+
+  geom_point()
+```
+
+```{r}
+ggplot(Complete_Climate_Data, aes(x= Tair_mean, y= Avg_rain))+
+  geom_point()
+```
+#Tests
+```{r}
+#stacking columns to get rid of na in graph?
+RainSums <- paste(Rain_sum1, Rain_sum2, Rain_sum3)
+```
+
+```{r}
+#Checking to see if they record similar values
+p.raincheck1 <- ggplot(avg.rain, aes(x= Rain_sum1, y= Rain_sum2))+
+  geom_point()+
+  geom_abline(intercept = 0, slope = 1)
+
+p.raincheck2 <- ggplot(avg.rain, aes(x= Rain_sum1, y= Rain_sum3))+
+  geom_point()+
+  geom_abline(intercept = 0, slope = 1)
+
+p.raincheck3 <- ggplot(avg.rain, aes(x= Rain_sum2, y= Rain_sum3))+
+  geom_point()+
+  geom_abline(intercept = 0, slope = 1)
+
+plot_grid(p.raincheck1, p.raincheck2, p.raincheck3)
+```
+
+#graphs
+```{r}
+#gcc with rain graphs
+ggplot(Complete_Climate_Data, aes(x=Avg_rain, y=midday_gcc))+
+  geom_point()
+ggplot(Complete_Climate_Data, aes(x=Avg_rain, y=gcc_mean))+
+  geom_point()
+ggplot(Complete_Climate_Data, aes(x=Avg_rain, y=gcc_90))+
+  geom_point()
+ggplot(Complete_Climate_Data, aes(x=Tair_mean, y=midday_gcc))+
+  geom_point()
+ggplot(Complete_Climate_Data, aes(x=Tair_mean, y=gcc_mean))+
+  geom_point()
+ggplot(Complete_Climate_Data, aes(x=Tair_mean, y=gcc_90))+
+  geom_point()
+```
+
+```{r}
+ggplot(Complete_Climate_Data, aes(x=gcc_mean, y= Avg_rain))+ geom_bar(stat = "identity")
+ggplot(Complete_Climate_Data, aes(x=midday_gcc, y= Avg_rain))+ geom_bar(stat = "identity")
+ggplot(Complete_Climate_Data, aes(x=gcc_90, y= Avg_rain))+ geom_bar(stat = "identity")
+```
+
+```{r}
+ggplot(Complete_Climate_Data, aes(x=gcc_mean, y= Tair_mean))+ geom_bar(stat = "identity")
+ggplot(Complete_Climate_Data, aes(x=gcc_mean, y= Tair_max))+ geom_bar(stat = "identity")
+ggplot(Complete_Climate_Data, aes(x=gcc_mean, y= Tair_min))+ geom_bar(stat = "identity")
+```
+
+```{r}
+ggplot(Complete_Climate_Data, aes(x=midday_gcc, y= Tair_max))+ geom_bar(stat = "identity")
+ggplot(Complete_Climate_Data, aes(x=gcc_mean, y= Tair_min))+ geom_bar(stat = "identity")
+ggplot(Complete_Climate_Data, aes(x=gcc_mean, y= Tair_mean))+ geom_bar(stat = "identity")
+```
+
+
+#graphs2
+
+```{r}
+ggplot(Complete_Climate_Data, aes(x = date)) +
+  geom_point(aes(y= Avg_rain), color="blue") +
+  geom_point(aes(y= gcc_mean), color="green")+
+  geom_point(aes(y= Tair_mean), color= "red")+
+  labs(title = "Rain,Gcc,Air Means",
+      x = "Date",
+      y= "Means")+
+    theme_light()
+```
+
+```{r}
+ggplot(Complete_Climate_Data, aes(x = date)) +
+  geom_point(aes(y= Avg_rain), color="blue") +
+  geom_point(aes(y= gcc_mean), color="green")+
+  labs(title = "Rain,Gcc Means",
+      x = "Date",
+      y= "Means")+
+    theme_light()
+```
+
+```{r}
+start_date <- as.Date("2021-01-01")
+end_date <- as.Date("2022-01-01")
+Test_date <- Complete_Climate_Data[Complete_Climate_Data$date >= start_date & Complete_Climate_Data$date <= end_date, ]
+```
+
+```{r}
+ggplot(Test_date, aes(x = date)) +
+  geom_point(aes(y= Avg_rain), color="blue") +
+  geom_point(aes(y= gcc_mean), color="green")+
+  labs(title = "Rain,Gcc Means",
+      x = "Date",
+      y= "Means")+
+    theme_light()
+```
+
+```{r}
+TestGcc <- ggplot(Test_date, aes(x=date))+
+  geom_point(aes(y= gcc_mean))+
+  labs(title= "AvgGCC", x= "Date", y= "GCC")+
+  theme_minimal()
+```
+```{r}
+TestRain <- ggplot(Test_date, aes(x=date))+
+  geom_point(aes(y= Avg_rain))+
+  labs(title= "AvgRain", x= "Date", y= "Rain")+
+  theme_minimal()
+```
+
+```{r}
+print (TestGcc)
+print (TestRain)
+```
+
+```{r}
+P3 <- ggplot(Complete_Climate_Data, aes(x = date, y = Tair_mean)) +
+  geom_ribbon(aes(ymin = Tair_min, ymax = Tair_max), fill = "pink", alpha = 1) +
+  geom_line(color = "red") +
+  labs(
+       x = "Date",
+       y = "TAir") +
+  theme_light()
+```
+
+```{r}
+P1 <- ggplot(Complete_Climate_Data, aes(x = date)) +
+  geom_point(aes(y= midday_gcc), color="orange") +
+  geom_point(aes(y= gcc_mean), color="green")+
+  geom_point(aes(y= gcc_90), color= "yellow")+
+  labs(
+      x = "Date",
+      y= "GCC")+
+    theme_light()
+```
+
+```{r}
+ggplot(Complete_Climate_Data, aes(x = date)) +
+  geom_point(aes(y= Rain_sum1), color="blue") +
+  geom_point(aes(y= Rain_sum2), color="purple")+
+  geom_point(aes(y= Rain_sum3), color= "pink")+
+  labs(
+      x = "Date",
+      y= "Rain Sum")+
+    theme_light()
+```
+```{r}
+P2 <- ggplot(Complete_Climate_Data, aes (x=date)) + geom_col(aes(y= Avg_rain))+ theme_light()
+
+```
+
+```{r}
+ggplot(Complete_Climate_Data, aes(x = date)) +
+  geom_point(aes(y= rowMeans(Rain_sum1, Rain_sum2, Rain_sum3, na.rm = TRUE)))+
+  labs(title = "Rain Sums",
+      x = "Date",
+      y= "Rain Sum")+
+    theme_light()
+```
+
+```{r}
+plot_grid( P1+theme(axis.text.x = element_blank(),axis.title.x = element_blank()), P2+theme(axis.text.x = element_blank(),axis.title.x = element_blank()), P3, nrow = 3, align = "v")
+```
+#TestGraphs
+```{r}
+ggplot(Complete_Climate_Data, aes(x= date))+
+  geom_line(aes(y= (Avg_rain-0)/(37.592-0)), color= "blue")+
+  geom_line(aes(y= (gcc_mean-.3125)/(0.3531-.3125)), color="green")+ scale_y_continuous(name = "Avg Rain",
+    sec.axis = sec_axis(~./1, name = "Avg GCC"))+
+  theme_minimal()
+```
+
+
+```{r}
+ggplot(Complete_Climate_Data, aes(x= doy))+
+  geom_line(aes(y= (gcc_mean-.3125)/(0.3531-.3125)), color="green")+
+  geom_line(aes(y= (Avg_rain-0)/(37.592-0)), color= "blue")+
+  scale_y_continuous(name = "Avg Rain",
+    sec.axis = sec_axis(~./1, name = "Avg GCC"))+
+  theme_minimal()
+```
+```{r}
+ggplot(Complete_Climate_Data, aes(x= doy))+
+  geom_line(aes(y= (Avg_rain-0)/(37.592-0)), color= "blue")+
+  scale_y_continuous(name = "Avg Rain")+
+  theme_minimal()
+```
+```{r}
+start_date <- ymd("2014-01-01")
+end_date <- ymd("2023-12-31")
+dates <- seq(start_date, end_date, by = "month")
+Rainfall <- rnorm(length(dates))
+gcc <- cumsum(rnorm(length(dates)))
+```
+
+```{r}
+ggplot(Complete_Climate_Data, aes(x= date))+
+  geom_line(aes(y= (Avg_rain-0)/(37.592-0)), color= "blue")+
+  geom_line(aes(y= (gcc_mean-.3125)/(0.3531-.3125)), color="green")+ scale_y_continuous(name = "Avg Rain", 
+    sec.axis = sec_axis(~./1, name = "Avg GCC"))+
+  theme_minimal()+
+  xlim(as.Date("2021-01-01"), as.Date("2022-01-01"))
+```
+#GCC and Rain every year
+```{r}
+ggplot(Complete_Climate_Data, aes(x= date))+
+  geom_col(aes(y= (Avg_rain-0)/(37.592-0)), color= "blue")+
+  geom_line(aes(y= (gcc_mean-.3125)/(0.3531-.3125)), color="green")+ scale_y_continuous(name = "Avg Rain",
+    sec.axis = sec_axis(~./1, name = "Avg GCC"))+
+  theme_minimal()+
+  facet_wrap(~year, scales = "free_x"   ,ncol = 3)
+```
+
+```{r}
+ggplot(Complete_Climate_Data, aes(x = doy)) +
+  geom_line(aes(y = rain_cum), color = "blue")+
+  theme_minimal()+
+  facet_wrap(~year, scales = "free_x"   ,ncol = 3)
+```
+
+```{r}
+ggplot(Complete_Climate_Data, aes(x = date)) +
+  geom_line(aes(y = rain_cum), color = "blue")+
+  theme_minimal()
+```
+```{r}
+ggplot(Complete_Climate_Data, aes(x= date))+
+  geom_line(aes(y= (rain_cum-0)/(37.592-0)), color= "blue")+
+  geom_line(aes(y= (gcc_mean-.3125)/(0.3531-.3125)), color="green")+ scale_y_continuous(name = "Avg Rain",
+    sec.axis = sec_axis(~./1, name = "Avg GCC"))+
+  theme_minimal()
+```
+
+```{r}
+ggplot(Complete_Climate_Data, aes(x = date)) +
+  geom_line(aes(y= (rain_cum-0)/(37.592-0)), color= "blue")+
+  geom_line(aes(y= (gcc_mean-.3125)/(0.3531-.3125)), color="green")+ scale_y_continuous(name = "Avg Rain",
+    sec.axis = sec_axis(~./1, name = "Avg GCC"))+
+  theme_minimal()+
+  facet_wrap(~year, scales = "free_x"   ,ncol = 3)
+```
+
+#yearly values
+```{r}
+yr_avg <- Complete_Climate_Data %>%
+  filter(year >= 2014 & year <= 2023) %>%
+  group_by(year) %>%
+  summarize(
+    yrgcc_mean = mean(gcc_mean, na.rm = TRUE),
+    yravg_rain = mean(Avg_rain, na.rm = TRUE))
+```
+
+#summaries
+```{r}
+summary(yr_avg$yrgcc_mean)
+sd(yr_avg$yrgcc_mean)
+summary(yr_avg$yravg_rain)
+sd(yr_avg$yravg_rain)
+```
+```{r}
+doymean <- Complete_Climate_Data %>%
+  group_by(doy) %>%
+  summarize(
+    doygcc_mean = mean(gcc_mean, na.rm = TRUE),
+    doyavg_rain = mean(Avg_rain, na.rm = TRUE),
+    sddoyavgrain = sd(Avg_rain, na.rm = TRUE),
+    sddoygccmean = sd(gcc_mean, na.rm = TRUE))
+```
+
+```{r}
+summary(Complete_Climate_Data$doygcc_mean)
+sd(Complete_Climate_Data$doygcc_mean)
+summary(Complete_Climate_Data$doyavg_rain)
+sd(Complete_Climate_Data$doyavg_rain)
+```
+
+group_by(doy)
+summarize(doygcc_mean = mean(gcc_mean)
+doyavg_rain)
+#graphs for summaries/doys
+
+#rain with error bars
+```{r}
+ggplot(Complete_Climate_Data, aes(x = date, y = Avg_rain)) +
+  geom_line(color = "blue") +
+  geom_errorbar(aes(ymin = Avg_rain - 0.1964898, ymax = Avg_rain + 0.1964898), color = "red", width = 0.1) +
+  theme_minimal()
+```
+
+```{r}
+ggplot(Complete_Climate_Data, aes(x = date, y = Avg_rain)) +
+  geom_line(color = "blue") +
+  geom_errorbar(aes(ymin = Avg_rain - 0.1964898, ymax = Avg_rain + 0.1964898), color = "red", width = 0.1) +
+  theme_minimal()+
+  facet_wrap(~year, scales = "free_x"   ,ncol = 3)
+```
+
+#gcc with error bars
+```{r}
+ggplot(Complete_Climate_Data, aes(x = date, y = gcc_mean)) +
+  geom_errorbar(aes(ymin = gcc_mean - 0.00121235, ymax = gcc_mean + 0.00121235), color = "red", width = 0.001) +
+  theme_minimal()+
+  geom_line(color = "green")
+```
+
+```{r}
+ggplot(Complete_Climate_Data, aes(x = date, y = gcc_mean)) +
+  geom_errorbar(aes(ymin = gcc_mean - 0.00121235, ymax = gcc_mean + 0.00121235), color = "red", width = 0.001) +
+  theme_minimal()+
+  geom_line(color = "green") +
+  facet_wrap(~year, scales = "free_x"   ,ncol = 3)
+```
+
+#DOY graphs
+#Rain
+```{r}
+ggplot(doymean, aes(x = doy, y = doyavg_rain)) +
+  geom_errorbar(aes(ymin = doyavg_rain - sddoyavgrain, ymax = doyavg_rain + sddoyavgrain), width = 0.2, color = "red")+
+   geom_col(color = "blue") 
+```
+```{r}
+ggplot(doymean, aes(x = doy, y = doyavg_rain)) +
+  geom_errorbar(aes(ymin= 0 ,ymax = doyavg_rain + sddoyavgrain), width = 0.2, color = "red")+
+   geom_col(color = "blue") 
+```
+
+```{r}
+ggplot(Complete_Climate_Data, aes(x = doy, y = doyavg_rain)) +
+  geom_errorbar(aes(ymin = doyavg_rain - 0.7161234, ymax = doyavg_rain + 0.7161234), width = 0.2, color = "red")+
+   geom_line(color = "blue") +
+  facet_wrap(~year, scales = "free_x"   ,ncol = 3)
+```
+#GCC
+
+```{r}
+ggplot(doymean, aes(x = doy, y = doygcc_mean)) +
+  geom_errorbar(
+    aes(ymin = doygcc_mean - sddoygccmean, ymax = doygcc_mean + sddoygccmean ), 
+    width = 0.1, 
+    color = "red")+
+  geom_line(color = "green")
+```
+```{r}
+ggplot(Complete_Climate_Data, aes(x = doy, y = doygcc_mean)) +
+  geom_errorbar(
+    aes(ymin = doygcc_mean - sddoygcc_mean, ymax = doygcc_mean + sddoygccmean ), 
+    width = 0.1, 
+    color = "red")+
+  geom_line(color = "green")+
+  facet_wrap(~year, scales = "free_x"   ,ncol = 3)
+```
